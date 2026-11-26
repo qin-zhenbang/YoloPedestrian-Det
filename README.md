@@ -45,16 +45,40 @@ Linux / macOS 把激活命令换成 `source venv/bin/activate` 即可。
 
 ### Web 检测演示页
 
+左右布局：左侧提交原图，右侧展示后端实时推理生成的带框结果图。前端只负责上传与展示，所有检测框、结果图和统计数字都由接口返回，不含离线模式、模拟数据或预置结果。
+
 系统运行截图（提交 `day_005.jpg`、`conf=0.25`，后端返回 7 个检测框）：
 
 ![行人检测系统运行截图](web/screenshots/demo_success.png)
 
+**技术选型**：前端为原生 HTML / CSS / JavaScript（ES Modules），无框架无构建；后端用 Flask 3.1 同时托管静态页面与 JSON 接口；推理复用 `src/detector.py`，画框复用 `src/visualize.py`。同源部署，无需 CORS 或额外静态服务器。
+
+**启动**（项目根目录、虚拟环境）：
+
 ```powershell
 venv\Scripts\python.exe web\server.py
-# 浏览器打开 http://127.0.0.1:5000/
+# 浏览器打开 http://127.0.0.1:5000/，按 Ctrl+C 停止
 ```
 
-Flask 服务同时托管页面与接口。左侧提交原图，前端 `POST /api/detect`，后端复用 `detector.py` 真实调用 `yolov8n` 推理、用 `visualize.py` 即时绘制标注框，返回检测框数据与结果图；不返回任何预置结果。可调节本次请求的 `conf`，含加载 / 成功 / 空结果 / 错误四种状态。页面数字沿用图像级计数口径，不等同于 mAP。详见 [web/README.md](web/README.md)。
+首次启动会加载一次 `weights/yolov8n.pt`（约数秒）；依赖 `flask==3.1.3` 已写入 `requirements.txt`。
+
+**接口**：
+
+- `GET /api/health` → `{"code": 0, "status": "ok", "model": "weights/yolov8n.pt", "conf": 0.25, "device": "cpu"}`
+- `POST /api/detect`：`multipart/form-data`，字段 `image`（JPG / PNG / WEBP，≤10 MB，长边 ≤4096 px）与可选 `conf`（0.05–0.90，缺省 0.25）。成功返回 `code=0`、`image_url`（后端即时绘制的带框 PNG data URL）、`boxes`（原图像素 xyxy + conf）、`count`、`width`、`height`。错误统一返回 JSON：400（缺文件 / 类型 / 解码 / conf 越界）、413（超过 10 MB）、500（推理异常）。
+
+**页面状态**：服务未连接（徽标变红）、加载中（骨架 + 取消）、成功（带框图 + 统计条 + 下载）、空结果（0 框，提示降低 conf）、错误（中文原因 + 重试，保留原图）。另有文件预校验、60 秒超时、主动取消、迟到响应丢弃与 URL 释放。
+
+**自检**：
+
+```powershell
+curl http://127.0.0.1:5000/api/health
+curl -X POST http://127.0.0.1:5000/api/detect `
+  -F "image=@data/samples/day/day_005.jpg" -F "conf=0.25"
+curl -X POST http://127.0.0.1:5000/api/detect -F "conf=2.0"   # 错误分支
+```
+
+`day_005.jpg` 在 `conf=0.25` 应返回 7 个框（与 `docs/metrics_note.md` 逐图抽样一致），`conf=0.90` 返回 0 框，可据此确认推理真实生效。前端调 `conf` 只影响本次请求，不改写 `configs/exp.yaml` 或既有结果。
 
 ### 输出位置
 
@@ -92,8 +116,7 @@ YoloPedestrian-Det/
 │   ├── server.py             # Flask：静态托管 + /api/health + /api/detect
 │   ├── css/                  # 令牌 / 布局 / 组件三份样式
 │   ├── js/                   # 状态、上传、接口、渲染等六个模块
-│   ├── screenshots/          # 系统运行截图
-│   └── README.md             # 启动方式与接口约定
+│   └── screenshots/          # 系统运行截图
 └── weights/
     └── yolov8n.pt
 ```
@@ -159,7 +182,6 @@ YoloPedestrian-Det/
 | [docs/references.md](docs/references.md) | 官方数据、COCO、YOLOv8 引用清单 |
 | [data/SOURCES.md](data/SOURCES.md) | 40 张图片的逐图来源与 URL |
 | [data/labels.csv](data/labels.csv) | 每张图的人工人数真值 |
-| [web/README.md](web/README.md) | Web 检测演示页的启动方式与接口约定 |
 
 ## 说明
 
