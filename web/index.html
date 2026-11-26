@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YOLOv8n 行人检测 · 结果演示</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+</head>
+<body data-state="idle">
+  <header class="topbar">
+    <div class="topbar__brand">
+      <span class="topbar__mark">YOLO</span>
+      <div>
+        <h1>行人检测性能评估</h1>
+        <p>YOLOv8n · COCO val2017 40 张 · 图像级计数口径</p>
+      </div>
+    </div>
+    <div class="topbar__meta">
+      <span class="chip chip--plain">conf 0.25</span>
+      <span class="chip chip--plain">classes=[0]</span>
+      <span id="serviceBadge" class="chip chip--status" role="status">服务连接中</span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="panel panel--input" aria-labelledby="inputTitle">
+      <div class="panel__head">
+        <h2 id="inputTitle">原图提交与预览</h2>
+        <span class="panel__hint">点击选择或拖入图片，提交后由后端实时推理</span>
+      </div>
+
+      <div id="dropZone" class="dropzone" role="button" tabindex="0" aria-label="选择或拖入图片">
+        <svg class="dropzone__icon" viewBox="0 0 48 48" aria-hidden="true">
+          <rect x="6" y="10" width="36" height="28" rx="4" fill="none" stroke="currentColor" stroke-width="2" />
+          <circle cx="17" cy="20" r="3" fill="currentColor" />
+          <path d="M10 34l9-9 6 6 5-5 8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+        </svg>
+        <p class="dropzone__title">拖入图片，或点击选择文件</p>
+        <p class="dropzone__sub">JPG / PNG / WEBP · 不超过 10 MB</p>
+        <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+      </div>
+
+      <p id="inputError" class="inline-error" role="alert" hidden></p>
+
+      <div class="preview-card">
+        <div class="preview-card__head">
+          <span class="label">本地预览</span>
+          <span id="previewMeta" class="muted">尚未选择图片</span>
+        </div>
+        <div class="preview-card__stage">
+          <img id="sourceImage" alt="原图预览" hidden />
+          <div id="sourcePlaceholder" class="placeholder"><span>原图</span></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="confInput">置信度阈值 conf</label>
+        <div class="field__row">
+          <input id="confInput" type="range" min="0.05" max="0.90" step="0.05" value="0.25" />
+          <output id="confValue" class="field__value">0.25</output>
+        </div>
+        <p class="muted">基线 0.25；调整后本次请求按该阈值实时推理，不影响仓库评测结果。</p>
+      </div>
+
+      <div class="actions">
+        <button id="detectBtn" class="btn btn--primary" type="button" disabled>开始检测</button>
+        <button id="cancelBtn" class="btn btn--ghost" type="button" hidden>取消</button>
+        <button id="clearBtn" class="btn btn--ghost" type="button">清除</button>
+      </div>
+    </section>
+
+    <section class="panel panel--result" aria-labelledby="resultTitle">
+      <div class="panel__head">
+        <h2 id="resultTitle">检测结果</h2>
+        <span class="panel__hint">后端返回的带标注框结果图</span>
+      </div>
+
+      <div class="result-card">
+        <div class="result-card__stage">
+          <img id="resultImage" alt="后端推理生成的带检测框结果图" hidden />
+          <div id="resultPlaceholder" class="placeholder placeholder--result">
+            <span>等待结果</span>
+            <small>请先提交一张图片</small>
+          </div>
+          <div id="resultEmpty" class="result-empty" hidden>
+            <span>本次未检出行人</span>
+            <small>可尝试降低 conf 后重新检测</small>
+          </div>
+          <div id="resultSkeleton" class="skeleton" hidden>
+            <div class="skeleton__bar"></div>
+            <span>正在推理…</span>
+          </div>
+          <div id="resultError" class="result-error" hidden>
+            <p id="resultErrorText"></p>
+            <div class="result-error__actions">
+              <button id="retryBtn" class="btn btn--primary btn--sm" type="button">重试</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats" id="stats" hidden>
+        <div class="stat">
+          <span class="stat__label">检测框数</span>
+          <strong id="statCount" class="stat__value">—</strong>
+        </div>
+        <div class="stat">
+          <span class="stat__label">置信度阈值</span>
+          <strong id="statConf" class="stat__value stat__value--text">—</strong>
+        </div>
+        <div class="stat">
+          <span class="stat__label">原图尺寸</span>
+          <strong id="statSize" class="stat__value stat__value--text">—</strong>
+        </div>
+        <div class="stat">
+          <span class="stat__label">模型</span>
+          <strong id="statModel" class="stat__value stat__value--text">—</strong>
+        </div>
+      </div>
+
+      <div class="legend" id="legend" hidden>
+        <span class="legend__item"><i class="legend__box"></i> person</span>
+        <span class="legend__note">框由后端实时推理生成，计数口径不校验框位置</span>
+      </div>
+
+      <div class="result-actions">
+        <a id="downloadBtn" class="btn btn--ghost" href="#" download="detection_result.png" hidden>下载结果图</a>
+        <span id="resultCaption" class="muted"></span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <span id="statusText" role="status" aria-live="polite">就绪</span>
+    <span class="statusbar__note">数据：COCO val2017 · 图片来源见 data/SOURCES.md · 计数口径不等同 mAP</span>
+  </footer>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

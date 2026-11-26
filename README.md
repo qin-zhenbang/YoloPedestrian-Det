@@ -2,7 +2,7 @@
 
 基于 YOLOv8n 的行人检测性能评估（课程设计）。在 40 张 COCO val2017 图像、5 类场景上做纯 CPU 推理，统计检出 / 误检 / 漏检，并给出阈值权衡、CPU 耗时与失败案例。
 
-**只做推理和评测，不训练、不做界面。**
+**只做推理和评测，不训练；另附一个前后端连通的 Web 检测演示页。**
 
 ## 结果摘要
 
@@ -43,6 +43,15 @@ Linux / macOS 把激活命令换成 `source venv/bin/activate` 即可。
 
 `weights/yolov8n.pt` 已随仓库提供，不需要另外下载。三个脚本有先后依赖：`visualize.py` 读取 `evaluate.py` 生成的 CSV，因此先跑 `evaluate.py`。
 
+### Web 检测演示页
+
+```powershell
+venv\Scripts\python.exe web\server.py
+# 浏览器打开 http://127.0.0.1:5000/
+```
+
+Flask 服务同时托管页面与接口。左侧提交原图，前端 `POST /api/detect`，后端复用 `detector.py` 真实调用 `yolov8n` 推理、用 `visualize.py` 即时绘制标注框，返回检测框数据与结果图；不返回任何预置结果。可调节本次请求的 `conf`，含加载 / 成功 / 空结果 / 错误四种状态。页面数字沿用图像级计数口径，不等同于 mAP。详见 [web/README.md](web/README.md)。
+
 ### 输出位置
 
 - `results/tables/threshold_sweep.csv`：0.05–0.90 共 18 档阈值指标
@@ -74,6 +83,12 @@ YoloPedestrian-Det/
 │   ├── detector.py           # 推理层：加载、单图 / 批量、计时
 │   ├── evaluate.py           # 指标层：计数口径、阈值扫描、写 CSV
 │   └── visualize.py          # 展示层：画框、四宫格、统计图
+├── web/                      # 前后端检测演示页（原图 → 实时推理结果图）
+│   ├── index.html            # 页面结构
+│   ├── server.py             # Flask：静态托管 + /api/health + /api/detect
+│   ├── css/                  # 令牌 / 布局 / 组件三份样式
+│   ├── js/                   # 状态、上传、接口、渲染等六个模块
+│   └── README.md             # 启动方式与接口约定
 └── weights/
     └── yolov8n.pt
 ```
@@ -139,6 +154,7 @@ YoloPedestrian-Det/
 | [docs/references.md](docs/references.md) | 官方数据、COCO、YOLOv8 引用清单 |
 | [data/SOURCES.md](data/SOURCES.md) | 40 张图片的逐图来源与 URL |
 | [data/labels.csv](data/labels.csv) | 每张图的人工人数真值 |
+| [web/README.md](web/README.md) | Web 检测演示页的启动方式与接口约定 |
 
 ## 说明
 
