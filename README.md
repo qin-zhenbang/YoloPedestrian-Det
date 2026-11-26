@@ -45,6 +45,10 @@ Linux / macOS 把激活命令换成 `source venv/bin/activate` 即可。
 
 ### Web 检测演示页
 
+系统运行截图（提交 `day_005.jpg`、`conf=0.25`，后端返回 7 个检测框）：
+
+![行人检测系统运行截图](web/screenshots/demo_success.png)
+
 ```powershell
 venv\Scripts\python.exe web\server.py
 # 浏览器打开 http://127.0.0.1:5000/
@@ -88,6 +92,7 @@ YoloPedestrian-Det/
 │   ├── server.py             # Flask：静态托管 + /api/health + /api/detect
 │   ├── css/                  # 令牌 / 布局 / 组件三份样式
 │   ├── js/                   # 状态、上传、接口、渲染等六个模块
+│   ├── screenshots/          # 系统运行截图
 │   └── README.md             # 启动方式与接口约定
 └── weights/
     └── yolov8n.pt
